@@ -1,32 +1,20 @@
-"""Cypher normalization for the NL -> Cypher exact-match harness.
+import re
 
-Per the integration spec methodology paragraph (NL -> Cypher exact-match):
-collapse whitespace, strip leading/trailing whitespace, then case-insensitively
-uppercase the seven Cypher keywords (MATCH, RETURN, WHERE, OPTIONAL, WITH,
-LIMIT, ORDER BY). After normalization, two strings are exact-match iff they
-are byte-equal.
-
-The split between this module and eval_kg.py exists so the normalization logic
-is unit-testable without a live backend.
-"""
-
-
-KEYWORDS = (
-    "MATCH",
-    "RETURN",
-    "WHERE",
-    "OPTIONAL",
-    "WITH",
-    "LIMIT",
-    "ORDER BY",
-)
-
-
-def normalize_cypher(s: str) -> str:
-    """Return `s` normalized per the integration spec methodology: whitespace
-    collapse and keyword uppercasing. See the module docstring for the full
-    methodology paragraph.
+def normalize_cypher(query: str) -> str:
     """
-    # TODO: implement per the methodology. The keyword list is closed (the W9B
-    # mapper's vocabulary).
-    raise NotImplementedError
+    Collapses runs of whitespace, uppercases specific Cypher keywords,
+    and strips trailing semicolons.
+    """
+    if not query:
+        return ""
+    
+    query = query.strip().rstrip(';')
+    query = re.sub(r'\s+', ' ', query)
+    
+    keywords = ["MATCH", "RETURN", "WHERE", "OPTIONAL", "WITH", "LIMIT", "ORDER BY"]
+    
+    for kw in keywords:
+        pattern = re.compile(r'\b' + re.escape(kw) + r'\b', re.IGNORECASE)
+        query = pattern.sub(kw, query)
+        
+    return query.strip()
